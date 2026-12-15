@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Kinetic Magnetic Sand Sculpture</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e2e8f0'/%3E%3Cstop offset='1' stop-color='%2364748b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%230d1015'/%3E%3Cpath d='M18 44V26a14 14 0 0 1 28 0v18h-8V26a6 6 0 0 0-12 0v18z' fill='url(%23g)'/%3E%3Crect x='18' y='38' width='8' height='6' fill='%23ef4444'/%3E%3Crect x='38' y='38' width='8' height='6' fill='%233b82f6'/%3E%3Cg stroke='%23f8fafc' stroke-width='2.2' stroke-linecap='round'%3E%3Cline x1='22' y1='49' x2='18' y2='56'/%3E%3Cline x1='22' y1='49' x2='24' y2='57'/%3E%3Cline x1='42' y1='49' x2='40' y2='57'/%3E%3Cline x1='42' y1='49' x2='46' y2='56'/%3E%3Cline x1='32' y1='8' x2='32' y2='3'/%3E%3Cline x1='19' y1='12' x2='14' y2='7'/%3E%3Cline x1='45' y1='12' x2='50' y2='7'/%3E%3C/g%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-frame: #07090c;
+      --tray-bezel: #12161d;
+      --dock-bg: rgba(13, 16, 22, 0.78);
+      --dock-border: rgba(255, 255, 255, 0.09);
+      --dock-highlight: rgba(255, 255, 255, 0.04);
+      --text-primary: #e8edf5;
+      --text-muted: #8a95a8;
+      --accent: #7dd3fc;
+      --accent-glow: rgba(125, 211, 252, 0.25);
+      --brass: #c89b4b;
+      --brass-glow: rgba(200, 155, 75, 0.45);
+      --danger: #f87171;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-frame);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #trayShell {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: radial-gradient(circle at 50% 45%, #161a22 0%, #090b0f 100%);
+      overflow: hidden;
+    }
+
+    /* Recessed architectural bezel frame */
+    #trayShell::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      border: 6px solid #0b0d12;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+        inset 0 0 42px rgba(0, 0, 0, 0.78);
+      z-index: 4;
+    }
+
+    #sandCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: none;
+    }
+
+    /* Corner machined screws */
+    .corner-screw {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      z-index: 12;
+      background: radial-gradient(circle at 35% 35%, #3b424f 0%, #1c2028 65%, #0d0f14 100%);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.16),
+        0 1px 3px rgba(0, 0, 0, 0.8);
+      border: 1px solid rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    .corner-screw::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 50%;
+      height: 1.5px;
+      background: rgba(5, 7, 10, 0.85);
+      transform: translateY(-50%) rotate(32deg);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .screw-tl { top: 13px; left: 13px; }
+    .screw-tr { top: 13px; right: 13px; }
+    .screw-tr::after { transform: translateY(-50%) rotate(-42deg); }
+    .screw-bl { bottom: 13px; left: 13px; }
+    .screw-bl::after { transform: translateY(-50%) rotate(75deg); }
+
+    /* Subtle Easter egg brass calibration screw */
+    #overdriveScrew {
+      bottom: 13px;
+      right: 13px;
+      pointer-events: auto;
+      cursor: pointer;
+      background: radial-gradient(circle at 35% 35%, #e5be73 0%, #9b722f 65%, #4a3512 100%);
+      border-color: rgba(200, 155, 75, 0.45);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 240, 200, 0.35),
+        0 0 8px rgba(200, 155, 75, 0.18),
+        0 1px 4px rgba(0, 0, 0, 0.85);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    #overdriveScrew::after {
+      transform: translateY(-50%) rotate(-24deg);
+      background: rgba(34, 22, 5, 0.85);
+    }
+
+    #overdriveScrew:hover {
+      transform: scale(1.18) rotate(20deg);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 240, 200, 0.5),
+        0 0 14px var(--brass-glow);
+    }
+
+    #overdriveScrew.active {
+      transform: rotate(135deg) scale(1.18);
+      box-shadow:
+        0 0 16px rgba(245, 196, 98, 0.75),
+        0 0 32px rgba(245, 196, 98, 0.35);
+    }
+
+    /* Tiny engraved model serial plate */
+    #serialBadge {
+      position: fixed;
+      top: 14px;
+      left: 36px;
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(14, 17, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: rgba(203, 213, 225, 0.56);
+      cursor: pointer;
+      transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    #serialBadge:hover {
+      color: rgba(248, 250, 252, 0.9);
+      border-color: rgba(255, 255, 255, 0.16);
+      background: rgba(20, 24, 32, 0.82);
+    }
+
+    #serialBadge .badge-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #475569;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #serialBadge.overdrive {
+      color: #fde68a;
+      border-color: rgba(245, 196, 98, 0.42);
+      background: rgba(34, 24, 10, 0.72);
+    }
+
+    #serialBadge.overdrive .badge-dot {
+      background: #fbbf24;
+      box-shadow: 0 0 8px #fbbf24;
+      animation: pulseDot 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.75); }
+    }
+
+    /* Whisper-subtle initial hint */
+    #hintPill {
+      position: fixed;
+      top: 14px;
+      right: 36px;
+      z-index: 10;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(14, 17, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      color: rgba(203, 213, 225, 0.62);
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    #hintPill.faded {
+      opacity: 0;
+    }
+
+    /* Floating Minimal Control Dock */
+    #controlDock {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom, 16px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+      padding: 6px 8px;
+      max-width: calc(100vw - 24px);
+      border-radius: 16px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 var(--dock-highlight);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.09);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .dock-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+    }
+
+    .dock-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dock-btn:active {
+      transform: scale(0.96);
+    }
+
+    .dock-btn.active {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .dock-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .pin-count {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: rgba(125, 211, 252, 0.2);
+      color: #bae6fd;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .pin-count.visible {
+      display: inline-flex;
+    }
+
+    /* Alloy buttons */
+    .alloy-btn {
+      padding: 0 8px;
+    }
+
+    .alloy-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
+    }
+
+    .swatch-iron {
+      background: radial-gradient(circle at 30% 30%, #cbd5e1 0%, #334155 60%, #0f172a 100%);
+    }
+
+    .swatch-copper {
+      background: radial-gradient(circle at 30% 30%, #fdba74 0%, #b45309 60%, #431407 100%);
+    }
+
+    .swatch-cobalt {
+      background: radial-gradient(circle at 30% 30%, #93c5fd 0%, #1d4ed8 58%, #0f172a 100%);
+    }
+
+    .swatch-pyrite {
+      background: radial-gradient(circle at 30% 30%, #fde68a 0%, #a16207 62%, #291d05 100%);
+    }
+
+    .dock-btn.degauss-btn.pulsing {
+      color: #7dd3fc;
+      border-color: rgba(125, 211, 252, 0.4);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .dock-btn.audio-btn.unmuted {
+      color: #a7f3d0;
+    }
+
+    @media (max-width: 1060px) {
+      #controlDock {
+        flex-wrap: wrap;
+        justify-content: center;
+        border-radius: 14px;
+        gap: 4px;
+        padding: 6px;
+      }
+      .dock-sep {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      #hintPill {
+        display: none;
+      }
+      #serialBadge {
+        top: 12px;
+        left: 34px;
+        font-size: 9px;
+        padding: 3px 7px;
+      }
+      .dock-btn {
+        height: 30px;
+        padding: 0 7px;
+        font-size: 11px;
+      }
+      .alloy-label {
+        display: none;
+      }
+      .alloy-btn {
+        padding: 0 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="trayShell">
+    <canvas id="sandCanvas" aria-label="Kinetic Magnetic Sand Sculpture Tray"></canvas>
+
+    <!-- Architectural machined screws -->
+    <div class="corner-screw screw-tl" aria-hidden="true"></div>
+    <div class="corner-screw screw-tr" aria-hidden="true"></div>
+    <div class="corner-screw screw-bl" aria-hidden="true"></div>
+    <button id="overdriveScrew" class="corner-screw" type="button" title="Calibration Screw — Resonance Overdrive (G)" aria-label="Toggle Resonance Overdrive"></button>
+
+    <!-- Model Serial Plate (Easter Egg trigger) -->
+    <button id="serialBadge" type="button" title="Toggle Resonance Overdrive (G)">
+      <span class="badge-dot"></span>
+      <span id="serialText">KM-01 // FERRO-TRAY</span>
+    </button>
+
+    <!-- Subtle interaction hint -->
+    <div id="hintPill">Drag to sculpt &middot; Scroll to resize field &middot; Right-click pin to remove</div>
+
+    <!-- Floating Minimal Control Dock -->
+    <nav id="controlDock" aria-label="Sculpture Controls">
+      <!-- Stylus Mode -->
+      <div class="dock-group" role="group" aria-label="Stylus Mode">
+        <button class="dock-btn mode-btn active" data-mode="sculpt" type="button" title="Sculpt: Attract & build Rosensweig spikes (1)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 3v5a4 4 0 0 0 8 0V3"/>
+            <path d="M4 6h2M10 6h2"/>
+            <path d="M8 12v2.5"/>
+          </svg>
+          <span>Sculpt</span>
+        </button>
+        <button class="dock-btn mode-btn" data-mode="repel" type="button" title="Repel: Carve craters & trenches (2)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="8" r="2.2"/>
+            <path d="M8 2v2M8 12v2M2 8h2M12 8h2"/>
+          </svg>
+          <span>Repel</span>
+        </button>
+        <button class="dock-btn mode-btn" data-mode="vortex" type="button" title="Vortex: Swirl spiral dunes (3)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M8 8a1.5 1.5 0 1 0 1.5-1.5A3 3 0 0 0 5 8a4.5 4.5 0 0 0 7.5 3.2A6 6 0 0 0 8 2"/>
+          </svg>
+          <span>Vortex</span>
+        </button>
+        <button class="dock-btn mode-btn" data-mode="pin" type="button" title="Pin Magnet: Place permanent tray magnets; right-click or double-click to remove (4)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="8" r="5"/>
+            <circle cx="8" cy="8" r="1.8" fill="currentColor"/>
+          </svg>
+          <span>Pin Magnet</span>
+          <span id="pinCount" class="pin-count">0</span>
+        </button>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <!-- Field Power / Tip Size -->
+      <div class="dock-group" role="group" aria-label="Field Power & Tip Size">
+        <button class="dock-btn size-btn" data-size="fine" type="button" title="Fine tip & precision field (F)">Fine</button>
+        <button class="dock-btn size-btn active" data-size="broad" type="button" title="Broad balanced sculpting field (B)">Broad</button>
+        <button class="dock-btn size-btn" data-size="mega" type="button" title="Mega high-power magnetic field (M)">Mega</button>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <!-- Material / Alloy -->
+      <div class="dock-group" role="group" aria-label="Sand Alloy">
+        <button class="dock-btn alloy-btn active" data-alloy="obsidian" type="button" title="Obsidian Iron">
+          <span class="alloy-swatch swatch-iron"></span>
+          <span class="alloy-label">Obsidian Iron</span>
+        </button>
+        <button class="dock-btn alloy-btn" data-alloy="copper" type="button" title="Copper Filings">
+          <span class="alloy-swatch swatch-copper"></span>
+          <span class="alloy-label">Copper Filings</span>
+        </button>
+        <button class="dock-btn alloy-btn" data-alloy="cobalt" type="button" title="Cobalt Steel">
+          <span class="alloy-swatch swatch-cobalt"></span>
+          <span class="alloy-label">Cobalt Steel</span>
+        </button>
+        <button class="dock-btn alloy-btn" data-alloy="pyrite" type="button" title="Pyrite Gold">
+          <span class="alloy-swatch swatch-pyrite"></span>
+          <span class="alloy-label">Pyrite Gold</span>
+        </button>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <!-- Degauss & Audio -->
+      <div class="dock-group">
+        <button id="degaussBtn" class="dock-btn degauss-btn" type="button" title="Degauss / Level Tray (Space or D)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M2 8c1.5-3 3-3 4.5 0s3 3 4.5 0 2.5-2 3 0"/>
+            <path d="M2 12h12"/>
+          </svg>
+          <span>Degauss</span>
+        </button>
+        <button id="audioBtn" class="dock-btn audio-btn" type="button" title="Toggle Sound (A)" aria-pressed="false">
+          <svg id="audioIconOff" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h2.5L9 3.5v9L5.5 10H3z"/>
+            <path d="M11.5 6l3 4M14.5 6l-3 4"/>
+          </svg>
+          <svg id="audioIconOn" style="display:none" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h2.5L9 3.5v9L5.5 10H3z"/>
+            <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/>
+            <path d="M13.3 3.8a6 6 0 0 1 0 8.4"/>
+          </svg>
+          <span id="audioLabel">Muted</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. ALLOY MATERIAL PALETTES (7 shaded needle tones + heightfield LUT)
+      // =========================================================================
+      const ALLOYS = {
+        obsidian: {
+          name: "Obsidian Iron",
+          baseRGB: [15, 18, 24],
+          midRGB: [52, 60, 74],
+          specRGB: [216, 228, 246],
+          warmRimRGB: [128, 152, 184],
+          cursorColor: "#93c5fd",
+          needles: [
+            "#0b0d12",
+            "#1c222d",
+            "#323b4b",
+            "#526077",
+            "#7f90aa",
+            "#b8c7dc",
+            "#eef4fc"
+          ]
+        },
+        copper: {
+          name: "Copper Filings",
+          baseRGB: [20, 12, 10],
+          midRGB: [108, 52, 31],
+          specRGB: [255, 206, 162],
+          warmRimRGB: [212, 118, 68],
+          cursorColor: "#fdba74",
+          needles: [
+            "#150b08",
+            "#36180f",
+            "#662d1b",
+            "#9d4a28",
+            "#d27646",
+            "#f0ab78",
+            "#ffe4c7"
+          ]
+        },
+        cobalt: {
+          name: "Cobalt Steel",
+          baseRGB: [10, 15, 28],
+          midRGB: [36, 68, 124],
+          specRGB: [198, 232, 255],
+          warmRimRGB: [88, 158, 238],
+          cursorColor: "#60a5fa",
+          needles: [
+            "#090e1c",
+            "#132242",
+            "#1f3e78",
+            "#3464b2",
+            "#5d94e0",
+            "#9ac7f9",
+            "#e4f3ff"
+          ]
+        },
+        pyrite: {
+          name: "Pyrite Gold",
+          baseRGB: [18, 15, 9],
+          midRGB: [98, 76, 28],
+          specRGB: [255, 238, 168],
+          warmRimRGB: [206, 164, 62],
+          cursorColor: "#fde047",
+          needles: [
+            "#120f08",
+            "#2d2410",
+            "#59451b",
+            "#8c6d28",
+            "#c39a3b",
+            "#e7c462",
+            "#fff4ba"
+          ]
+        }
+      };
+
+      const SIZE_PRESETS = {
+        fine:  { radius: 64,  power: 0.72, label: "Fine" },
+        broad: { radius: 118, power: 1.05, label: "Broad" },
+        mega:  { radius: 192, power: 1.52, label: "Mega" }
+      };
+
+      // =========================================================================
+      // 2. PROCEDURAL WEB AUDIO ENGINE
+      // =========================================================================
+      class SandAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.initialized = false;
+          this.muted = false;
+          this.userMuted = false;
+          this.masterGain = null;
+          this.sandGain = null;
+          this.sandFilter = null;
+          this.humGain = null;
+          this.humOsc1 = null;
+          this.humOsc2 = null;
+          this.humFilter = null;
+          this.resonanceGain = null;
+          this.resonanceOsc = null;
+          this.lastChimeTime = 0;
+          this.scale = [587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98]; // D major/minor airy pentatonic
+        }
+
+        init() {
+          if (this.initialized) {
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          const ctx = new AudioCtx();
+          this.ctx = ctx;
+
+          // Dynamics compressor to keep peaks velvety
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.008;
+          comp.release.value = 0.22;
+
+          this.masterGain = ctx.createGain();
+          this.masterGain.gain.value = this.userMuted ? 0 : 0.78;
+          comp.connect(this.masterGain);
+          this.masterGain.connect(ctx.destination);
+          this.comp = comp;
+
+          // 1. Granular sand-rustle noise loop
+          const bufferLen = ctx.sampleRate * 2;
+          const noiseBuf = ctx.createBuffer(1, bufferLen, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < bufferLen; i++) {
+            const white = Math.random() * 2 - 1;
+            // Subtle pink-white blend for tactile granular texture
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            data[i] = (b0 + b1 + b2 + white * 0.28) * 0.6;
+          }
+
+          const noiseSrc = ctx.createBufferSource();
+          noiseSrc.buffer = noiseBuf;
+          noiseSrc.loop = true;
+
+          const hp = ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.value = 480;
+
+          this.sandFilter = ctx.createBiquadFilter();
+          this.sandFilter.type = "bandpass";
+          this.sandFilter.frequency.value = 1650;
+          this.sandFilter.Q.value = 1.15;
+
+          this.sandGain = ctx.createGain();
+          this.sandGain.gain.value = 0;
+
+          noiseSrc.connect(hp);
+          hp.connect(this.sandFilter);
+          this.sandFilter.connect(this.sandGain);
+          this.sandGain.connect(comp);
+          noiseSrc.start();
+
+          // 2. Resonant low magnetic hum
+          this.humFilter = ctx.createBiquadFilter();
+          this.humFilter.type = "lowpass";
+          this.humFilter.frequency.value = 190;
+
+          this.humGain = ctx.createGain();
+          this.humGain.gain.value = 0;
+
+          this.humOsc1 = ctx.createOscillator();
+          this.humOsc1.type = "sine";
+          this.humOsc1.frequency.value = 55;
+
+          this.humOsc2 = ctx.createOscillator();
+          this.humOsc2.type = "triangle";
+          this.humOsc2.frequency.value = 110.2;
+
+          const hum2Gain = ctx.createGain();
+          hum2Gain.gain.value = 0.35;
+
+          this.humOsc1.connect(this.humFilter);
+          this.humOsc2.connect(hum2Gain);
+          hum2Gain.connect(this.humFilter);
+          this.humFilter.connect(this.humGain);
+          this.humGain.connect(comp);
+          this.humOsc1.start();
+          this.humOsc2.start();
+
+          // 3. Harmonic resonance drone (for Easter egg)
+          this.resonanceOsc = ctx.createOscillator();
+          this.resonanceOsc.type = "sine";
+          this.resonanceOsc.frequency.value = 146.83; // D3
+          this.resonanceGain = ctx.createGain();
+          this.resonanceGain.gain.value = 0;
+          this.resonanceOsc.connect(this.resonanceGain);
+          this.resonanceGain.connect(comp);
+          this.resonanceOsc.start();
+
+          this.initialized = true;
+        }
+
+        setMuted(mute) {
+          this.userMuted = mute;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.78, this.ctx.currentTime, 0.04);
+          }
+        }
+
+        updateContinuous(flux, isSculpting, powerScale, overdriveActive, pointerSpeed) {
+          if (!this.initialized || !this.ctx || this.userMuted) return;
+          if (this.ctx.state === "suspended") return;
+
+          const now = this.ctx.currentTime;
+          // Sand rustle proportional to kinetic particle flux
+          const rustleTarget = Math.min(0.22, flux * 0.34);
+          const filterFreq = 1100 + Math.min(2200, pointerSpeed * 12 + flux * 1400);
+          this.sandGain.gain.setTargetAtTime(rustleTarget, now, 0.05);
+          this.sandFilter.frequency.setTargetAtTime(filterFreq, now, 0.06);
+
+          // Low magnetic hum when actively holding strong field
+          const humTarget = isSculpting ? Math.min(0.16, 0.055 * powerScale) : 0;
+          const humFreq = 52 + powerScale * 10 + Math.min(18, pointerSpeed * 0.14);
+          this.humGain.gain.setTargetAtTime(humTarget, now, 0.08);
+          this.humOsc1.frequency.setTargetAtTime(humFreq, now, 0.08);
+          this.humOsc2.frequency.setTargetAtTime(humFreq * 2.004, now, 0.08);
+
+          // Resonance Overdrive subtle crystalline drone
+          const resTarget = overdriveActive ? 0.045 : 0;
+          this.resonanceGain.gain.setTargetAtTime(resTarget, now, 0.25);
+        }
+
+        playChime(intensity = 0.5) {
+          if (!this.initialized || !this.ctx || this.userMuted || this.ctx.state !== "running") return;
+          const nowMs = performance.now();
+          if (nowMs - this.lastChimeTime < 115) return;
+          this.lastChimeTime = nowMs;
+
+          const now = this.ctx.currentTime;
+          const freq = this.scale[Math.floor(Math.random() * this.scale.length)];
+          const vol = Math.min(0.11, 0.025 + intensity * 0.075);
+
+          const osc = this.ctx.createOscillator();
+          const overtone = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const overGain = this.ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+
+          overtone.type = "sine";
+          overtone.frequency.setValueAtTime(freq * 2.756, now); // metallic bell partial
+          overGain.gain.value = 0.22;
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+          osc.connect(gain);
+          overtone.connect(overGain);
+          overGain.connect(gain);
+          gain.connect(this.comp);
+
+          osc.start(now);
+          overtone.start(now);
+          osc.stop(now + 0.7);
+          overtone.stop(now + 0.7);
+        }
+
+        playPinClick(isAdd = true) {
+          if (!this.initialized || !this.ctx || this.userMuted || this.ctx.state !== "running") return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(isAdd ? 420 : 620, now);
+          osc.frequency.exponentialRampToValueAtTime(isAdd ? 1180 : 240, now + 0.045);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+          osc.connect(gain);
+          gain.connect(this.comp);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+
+        playDegauss() {
+          if (!this.initialized || !this.ctx || this.userMuted || this.ctx.state !== "running") return;
+          const now = this.ctx.currentTime;
+
+          // Electromagnetic coil discharge sweep
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const lp = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 1.05);
+
+          osc2.type = "sine";
+          osc2.frequency.setValueAtTime(420, now);
+          osc2.frequency.exponentialRampToValueAtTime(64, now + 0.95);
+
+          lp.type = "lowpass";
+          lp.frequency.setValueAtTime(920, now);
+          lp.frequency.exponentialRampToValueAtTime(140, now + 1.05);
+          lp.Q.value = 3.2;
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+
+          osc.connect(lp);
+          osc2.connect(lp);
+          lp.connect(gain);
+          gain.connect(this.comp);
+
+          osc.start(now);
+          osc2.start(now);
+          osc.stop(now + 1.2);
+          osc2.stop(now + 1.2);
+        }
+
+        playOverdriveChime(entering) {
+          if (!this.initialized || !this.ctx || this.userMuted || this.ctx.state !== "running") return;
+          const notes = entering ? [587.33, 880.0, 1174.66] : [880.0, 587.33];
+          notes.forEach((f, idx) => {
+            const t = this.ctx.currentTime + idx * 0.085;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.09, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+            osc.connect(g);
+            g.connect(this.comp);
+            osc.start(t);
+            osc.stop(t + 0.9);
+          });
+        }
+      }
+
+      // =========================================================================
+      // 3. MAGNETIC SAND PHYSICS & RENDERING ENGINE
+      // =========================================================================
+      const canvas = document.getElementById("sandCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const audio = new SandAudioEngine();
+
+      // Detect system endianness for fast Uint32 ImageData writes
+      const IS_LITTLE_ENDIAN = (() => {
+        const buf = new ArrayBuffer(4);
+        new Uint32Array(buf)[0] = 0x0a0b0c0d;
+        return new Uint8ClampedArray(buf)[0] === 0x0d;
+      })();
+
+      const state = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        mode: "sculpt",
+        sizePreset: "broad",
+        customRadius: SIZE_PRESETS.broad.radius,
+        customPower: SIZE_PRESETS.broad.power,
+        alloy: "obsidian",
+        overdrive: false,
+        overdriveTime: 0,
+        degaussWave: -1, // 0..1 when sweeping
+        pointer: {
+          x: window.innerWidth * 0.5,
+          y: window.innerHeight * 0.5,
+          prevX: window.innerWidth * 0.5,
+          prevY: window.innerHeight * 0.5,
+          vx: 0,
+          vy: 0,
+          speed: 0,
+          down: false,
+          active: false, // becomes true on first move/touch
+          draggingMagnet: null
+        },
+        magnets: [], // { x, y, polarity, radius, strength, phase, pulse }
+        hasInteracted: false,
+        time: 0
+      };
+
+      // Spatial heightfield & magnetic potential grid
+      let gridW = 220;
+      let gridH = 135;
+      let gridCount = gridW * gridH;
+      let cellW = 1;
+      let cellH = 1;
+
+      let heightGrid = new Float32Array(gridCount);
+      let nextHeightGrid = new Float32Array(gridCount);
+      let baseGrain = new Float32Array(gridCount);
+      let fieldX = new Float32Array(gridCount);
+      let fieldY = new Float32Array(gridCount);
+      let fieldMag = new Float32Array(gridCount);
+      let spikeGrid = new Float32Array(gridCount);
+
+      // Offscreen heightfield shading buffer
+      const reliefCanvas = document.createElement("canvas");
+      const reliefCtx = reliefCanvas.getContext("2d");
+      let reliefImageData = null;
+      let reliefU32 = null;
+
+      // Iron filing particle system (20,000 fine magnetic needles)
+      const GRAIN_COUNT = 20000;
+      const px = new Float32Array(GRAIN_COUNT);
+      const py = new Float32Array(GRAIN_COUNT);
+      const vx = new Float32Array(GRAIN_COUNT);
+      const vy = new Float32Array(GRAIN_COUNT);
+      const ang = new Float32Array(GRAIN_COUNT);
+      const grainLen = new Float32Array(GRAIN_COUNT);
+      const grainShade = new Float32Array(GRAIN_COUNT);
+      const grainLift = new Float32Array(GRAIN_COUNT);
+
+      // 7 pre-allocated segment buffers for ultra-fast batched Canvas2D drawing
+      const BUCKETS = 7;
+      const segBuffers = Array.from({ length: BUCKETS }, () => new Float32Array(GRAIN_COUNT * 4));
+      const segCounts = new Int32Array(BUCKETS);
+
+      function initGrid(preserveHeights = false) {
+        const aspect = state.width / Math.max(1, state.height);
+        const maxCells = 230;
+        if (aspect >= 1) {
+          gridW = maxCells;
+          gridH = Math.max(90, Math.round(maxCells / aspect));
+        } else {
+          gridH = maxCells;
+          gridW = Math.max(90, Math.round(maxCells * aspect));
+        }
+        gridCount = gridW * gridH;
+        cellW = state.width / gridW;
+        cellH = state.height / gridH;
+
+        const oldHeight = preserveHeights ? heightGrid : null;
+        heightGrid = new Float32Array(gridCount);
+        nextHeightGrid = new Float32Array(gridCount);
+        baseGrain = new Float32Array(gridCount);
+        fieldX = new Float32Array(gridCount);
+        fieldY = new Float32Array(gridCount);
+        fieldMag = new Float32Array(gridCount);
+        spikeGrid = new Float32Array(gridCount);
+
+        for (let y = 0; y < gridH; y++) {
+          for (let x = 0; x < gridW; x++) {
+            const idx = y * gridW + x;
+            // Subtle architectural brushed sand micro-texture
+            const micro =
+              (Math.sin(x * 0.45 + y * 0.12) * 0.008) +
+              (Math.random() - 0.5) * 0.022;
+            baseGrain[idx] = micro;
+            heightGrid[idx] = oldHeight && idx < oldHeight.length ? oldHeight[idx] : 0.34 + micro;
+          }
+        }
+
+        reliefCanvas.width = gridW;
+        reliefCanvas.height = gridH;
+        reliefImageData = reliefCtx.createImageData(gridW, gridH);
+        reliefU32 = new Uint32Array(reliefImageData.data.buffer);
+      }
+
+      function initParticles() {
+        for (let i = 0; i < GRAIN_COUNT; i++) {
+          px[i] = Math.random() * state.width;
+          py[i] = Math.random() * state.height;
+          vx[i] = 0;
+          vy[i] = 0;
+          // Subtle initial brushed flow orientation
+          ang[i] = (Math.random() - 0.5) * 0.7 + Math.sin(py[i] * 0.015) * 0.25;
+          grainLen[i] = 2.4 + Math.random() * 2.5;
+          grainShade[i] = Math.random();
+          grainLift[i] = 0;
+        }
+      }
+
+      function resize() {
+        const prevW = state.width || window.innerWidth;
+        const prevH = state.height || window.innerHeight;
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(state.width * state.dpr);
+        canvas.height = Math.round(state.height * state.dpr);
+
+        const sx = state.width / prevW;
+        const sy = state.height / prevH;
+
+        for (let i = 0; i < GRAIN_COUNT; i++) {
+          px[i] *= sx;
+          py[i] *= sy;
+        }
+        for (const m of state.magnets) {
+          m.x *= sx;
+          m.y *= sy;
+        }
+        if (!state.pointer.active) {
+          state.pointer.x = state.width * 0.5;
+          state.pointer.y = state.height * 0.5;
+          state.pointer.prevX = state.pointer.x;
+          state.pointer.prevY = state.pointer.y;
+        }
+
+        initGrid(false);
+      }
+
+      // =========================================================================
+      // 4. MAGNETIC FIELD, ROSENSWEIG SPIKES & HEIGHTFIELD PHYSICS
+      // =========================================================================
+      function computeFields(dt) {
+        fieldX.fill(0);
+        fieldY.fill(0);
+        fieldMag.fill(0);
+        spikeGrid.fill(0);
+
+        const degaussSuppress = state.degaussWave >= 0 ? Math.max(0, 1 - Math.abs(state.degaussWave - 0.3) * 1.4) : 1;
+
+        // Gather active magnetic sources: live stylus + pinned magnets
+        const sources = [];
+
+        // Even before pressing, hover emits a gentle live magnetic aura so tray feels alive immediately
+        const isDegaussing = state.degaussWave >= 0;
+        if (!isDegaussing) {
+          if (state.pointer.down && state.mode !== "pin") {
+            sources.push({
+              x: state.pointer.x,
+              y: state.pointer.y,
+              radius: state.customRadius,
+              strength: state.customPower,
+              mode: state.mode,
+              polarity: state.mode === "repel" ? -1 : 1,
+              twist: state.mode === "vortex" ? 1 : 0,
+              isHover: false
+            });
+          } else {
+            // Live subtle stylus hover (or gentle breathing pole before first mouse move)
+            const idleBreath = state.pointer.active ? 1.0 : (0.7 + 0.3 * Math.sin(state.time * 2.1));
+            sources.push({
+              x: state.pointer.x,
+              y: state.pointer.y,
+              radius: state.customRadius * 0.78,
+              strength: state.customPower * 0.24 * idleBreath,
+              mode: state.mode === "repel" ? "repel" : "sculpt",
+              polarity: state.mode === "repel" ? -0.6 : 1,
+              twist: state.mode === "vortex" ? 0.5 : 0,
+              isHover: true
+            });
+          }
+        }
+
+        // Permanent pinned mini-magnets
+        for (let mIdx = 0; mIdx < state.magnets.length; mIdx++) {
+          const m = state.magnets[mIdx];
+          m.pulse = Math.max(0, m.pulse - dt * 2.5);
+          sources.push({
+            x: m.x,
+            y: m.y,
+            radius: m.radius,
+            strength: m.strength * (1 + m.pulse * 0.4) * degaussSuppress,
+            mode: "sculpt",
+            polarity: m.polarity,
+            twist: 0,
+            isHover: false,
+            phase: m.phase
+          });
+        }
+
+        const t = state.time;
+
+        // Accumulate source fields onto spatial grid
+        for (let sIdx = 0; sIdx < sources.length; sIdx++) {
+          const src = sources[sIdx];
+          if (src.strength <= 0.005) continue;
+
+          const maxR = src.radius * 2.45;
+          const minGX = Math.max(0, Math.floor((src.x - maxR) / cellW));
+          const maxGX = Math.min(gridW - 1, Math.ceil((src.x + maxR) / cellW));
+          const minGY = Math.max(0, Math.floor((src.y - maxR) / cellH));
+          const maxGY = Math.min(gridH - 1, Math.ceil((src.y + maxR) / cellH));
+
+          const invSigma2 = 1 / (src.radius * src.radius * 0.42);
+          const coreSoft = src.radius * 0.24;
+          const petalFreq = src.radius > 140 ? 18 : (src.radius < 85 ? 11 : 14);
+          const radialFreq = 26 / Math.max(40, src.radius);
+          const phaseOff = src.phase || 0;
+
+          for (let gy = minGY; gy <= maxGY; gy++) {
+            const wy = (gy + 0.5) * cellH;
+            const dy = wy - src.y;
+            const row = gy * gridW;
+
+            for (let gx = minGX; gx <= maxGX; gx++) {
+              const wx = (gx + 0.5) * cellW;
+              const dx = wx - src.x;
+              const r2 = dx * dx + dy * dy;
+              if (r2 > maxR * maxR) continue;
+
+              const idx = row + gx;
+              const r = Math.sqrt(r2);
+              const gauss = Math.exp(-r2 * invSigma2);
+              const bVal = src.strength * gauss;
+
+              // Direction vector toward or away from pole (with dipole polarity for multi-magnet arcs)
+              const invDist = 1 / (r + coreSoft);
+              let dirX = -dx * invDist;
+              let dirY = -dy * invDist;
+
+              if (src.mode === "repel") {
+                dirX = dx * invDist;
+                dirY = dy * invDist;
+              } else if (src.mode === "vortex") {
+                // Spiral curl: tangential + inward
+                const tx = -dy * invDist;
+                const ty = dx * invDist;
+                dirX = tx * 0.86 + dirX * 0.35;
+                dirY = ty * 0.86 + dirY * 0.35;
+              } else if (src.polarity < 0) {
+                // Opposite-polarity pinned magnet still attracts sand inward in heightfield,
+                // while dipole field lines point cleanly between N and S!
+                fieldX[idx] -= dirX * bVal * 1.15;
+                fieldY[idx] -= dirY * bVal * 1.15;
+                fieldMag[idx] += bVal;
+                // Rosensweig spike instability
+                if (bVal > 0.14) {
+                  const theta = Math.atan2(dy, dx);
+                  const crown =
+                    0.55 * Math.cos(theta * petalFreq + r * 0.05 + phaseOff) +
+                    0.45 * Math.cos(theta * (petalFreq + 7) - r * 0.04 - phaseOff);
+                  const ring = Math.cos(r * radialFreq * Math.PI * 1.4 - t * 1.1);
+                  const spike = Math.max(0, (crown * 0.65 + ring * 0.35) * 0.5 + 0.5) * Math.min(1, bVal * 1.35);
+                  spikeGrid[idx] = Math.max(spikeGrid[idx], spike);
+                }
+                continue;
+              }
+
+              fieldX[idx] += dirX * bVal;
+              fieldY[idx] += dirY * bVal;
+
+              if (src.mode === "repel") {
+                // Negative fieldMag marks repulsion crater zone
+                fieldMag[idx] -= bVal * 1.1;
+              } else {
+                fieldMag[idx] += bVal;
+                // Rosensweig magnetic spike modulation
+                if (!src.isHover && bVal > 0.12) {
+                  const theta = Math.atan2(dy, dx);
+                  const twistTerm = src.twist ? r * 0.075 : 0;
+                  const crown =
+                    0.58 * Math.cos(theta * petalFreq + twistTerm + phaseOff) +
+                    0.42 * Math.cos(theta * (petalFreq + 6) - twistTerm * 0.6);
+                  const ring = Math.cos(r * radialFreq * Math.PI * 1.6 - t * 1.3);
+                  const spike = Math.max(0, (crown * 0.65 + ring * 0.35) * 0.5 + 0.5) * Math.min(1, bVal * 1.4);
+                  spikeGrid[idx] = Math.max(spikeGrid[idx], spike);
+                }
+              }
+            }
+          }
+        }
+
+        // Easter Egg: Resonance Overdrive (Chladni + Faraday standing wave crowns)
+        if (state.overdrive) {
+          state.overdriveTime += dt;
+          const ot = state.overdriveTime;
+          const mMode = 3 + Math.sin(ot * 0.32) * 1.6;
+          const nMode = 5 + Math.cos(ot * 0.24) * 2.1;
+          const invW = Math.PI / gridW;
+          const invH = Math.PI / gridH;
+          const cx = gridW * 0.5;
+          const cy = gridH * 0.5;
+
+          for (let gy = 0; gy < gridH; gy++) {
+            const ny = gy * invH;
+            const dy = (gy - cy) / Math.max(1, gridH * 0.5);
+            const row = gy * gridW;
+            for (let gx = 0; gx < gridW; gx++) {
+              const nx = gx * invW;
+              const dx = (gx - cx) / Math.max(1, gridW * 0.5);
+              const idx = row + gx;
+
+              // Chladni plate standing wave interference
+              const chladni =
+                Math.cos(nMode * nx) * Math.cos(mMode * ny) -
+                Math.cos(mMode * nx) * Math.cos(nMode * ny);
+              const radial = Math.cos(Math.hypot(dx, dy) * 14.0 - ot * 2.8);
+              const wave = Math.abs(chladni) * 0.72 + (radial * 0.5 + 0.5) * 0.38;
+
+              const crest = Math.max(0, wave - 0.28) * 1.35;
+              fieldMag[idx] += crest * 0.95;
+              spikeGrid[idx] = Math.max(spikeGrid[idx], Math.min(1, crest * 1.15));
+
+              // Standing-wave gradient force aligns needles into geometric lattices
+              const gxWave =
+                -nMode * Math.sin(nMode * nx) * Math.cos(mMode * ny) +
+                mMode * Math.sin(mMode * nx) * Math.cos(nMode * ny);
+              const gyWave =
+                -mMode * Math.cos(nMode * nx) * Math.sin(mMode * ny) +
+                nMode * Math.cos(mMode * nx) * Math.sin(nMode * ny);
+              fieldX[idx] += gxWave * 0.14;
+              fieldY[idx] += gyWave * 0.14;
+            }
+          }
+        }
+
+        // Update Heightfield: Magnetic Mass Transport + Angle of Repose Cascading
+        nextHeightGrid.set(heightGrid);
+
+        // 1) Magnetic attraction / repulsion mass redistribution
+        for (let gy = 1; gy < gridH - 1; gy++) {
+          const row = gy * gridW;
+          for (let gx = 1; gx < gridW - 1; gx++) {
+            const idx = row + gx;
+            const mag = fieldMag[idx];
+            if (Math.abs(mag) < 0.04) continue;
+
+            if (mag > 0) {
+              // Pull sand from neighbors toward higher magnetic flux + Rosensweig spike crests
+              const targetH = Math.min(1.55, 0.34 + mag * 0.52 + spikeGrid[idx] * 0.55);
+              const diff = (targetH - heightGrid[idx]) * Math.min(0.24, dt * 8.5);
+              if (diff > 0) {
+                const pull = Math.min(diff, 0.05);
+                // Borrow conservatively from 4-connected neighbors
+                const share = pull * 0.25;
+                let taken = 0;
+                const nL = idx - 1, nR = idx + 1, nU = idx - gridW, nD = idx + gridW;
+                if (heightGrid[nL] > 0.06) { nextHeightGrid[nL] -= share; taken += share; }
+                if (heightGrid[nR] > 0.06) { nextHeightGrid[nR] -= share; taken += share; }
+                if (heightGrid[nU] > 0.06) { nextHeightGrid[nU] -= share; taken += share; }
+                if (heightGrid[nD] > 0.06) { nextHeightGrid[nD] -= share; taken += share; }
+                nextHeightGrid[idx] += taken;
+              }
+            } else {
+              // Repulsion: push sand outward into crater rim
+              const pushAmt = Math.min(heightGrid[idx] - 0.03, Math.abs(mag) * dt * 0.95);
+              if (pushAmt > 0) {
+                const share = pushAmt * 0.25;
+                nextHeightGrid[idx] -= pushAmt;
+                nextHeightGrid[idx - 1] += share;
+                nextHeightGrid[idx + 1] += share;
+                nextHeightGrid[idx - gridW] += share;
+                nextHeightGrid[idx + gridW] += share;
+              }
+            }
+          }
+        }
+
+        // 2) Angle of Repose relaxation (sand cascades down slopes steeper than magnetic hold)
+        const slumpRate = Math.min(0.42, dt * 15);
+        for (let gy = 1; gy < gridH - 1; gy++) {
+          const row = gy * gridW;
+          for (let gx = 1; gx < gridW - 1; gx++) {
+            const idx = row + gx;
+            const h = nextHeightGrid[idx];
+            // Magnetized sand holds steeper cliffs and spiky towers
+            const magHold = Math.max(0, fieldMag[idx]) * 0.16 + spikeGrid[idx] * 0.14;
+            const repose = 0.042 + magHold;
+
+            const neighbors = [idx - 1, idx + 1, idx - gridW, idx + gridW];
+            for (let k = 0; k < 4; k++) {
+              const nIdx = neighbors[k];
+              const dh = h - nextHeightGrid[nIdx];
+              if (dh > repose) {
+                const flow = (dh - repose) * slumpRate * 0.24;
+                nextHeightGrid[idx] -= flow;
+                nextHeightGrid[nIdx] += flow;
+              }
+            }
+          }
+        }
+
+        // 3) Degauss electromagnetic leveling wave
+        if (state.degaussWave >= 0) {
+          state.degaussWave += dt * 0.82;
+          const waveCenterX = state.degaussWave * gridW;
+          const bandWidth = Math.max(12, gridW * 0.14);
+
+          for (let gy = 0; gy < gridH; gy++) {
+            const row = gy * gridW;
+            for (let gx = 0; gx < gridW; gx++) {
+              const idx = row + gx;
+              const dist = Math.abs(gx - waveCenterX);
+              if (dist < bandWidth) {
+                const w = Math.cos((dist / bandWidth) * Math.PI * 0.5);
+                const flatTarget = 0.34 + baseGrain[idx];
+                const ripple = Math.sin((gx - waveCenterX) * 0.45) * 0.03 * w;
+                nextHeightGrid[idx] += (flatTarget + ripple - nextHeightGrid[idx]) * Math.min(1, w * 0.48 + 0.12);
+              } else if (gx < waveCenterX) {
+                const flatTarget = 0.34 + baseGrain[idx];
+                nextHeightGrid[idx] += (flatTarget - nextHeightGrid[idx]) * 0.25;
+              }
+            }
+          }
+
+          if (state.degaussWave > 1.25) {
+            state.degaussWave = -1;
+            degaussBtn.classList.remove("pulsing");
+          }
+        }
+
+        // Swap height buffers
+        const tmp = heightGrid;
+        heightGrid = nextHeightGrid;
+        nextHeightGrid = tmp;
+      }
+
+      // =========================================================================
+      // 5. PARTICLE SIMULATION (20,000 IRON FILING NEEDLES)
+      // =========================================================================
+      function stepParticles(dt) {
+        segCounts.fill(0);
+        const alloy = ALLOYS[state.alloy];
+        const w = state.width;
+        const h = state.height;
+        const invCellW = 1 / cellW;
+        const invCellH = 1 / cellH;
+        const damping = Math.exp(-dt * 9.5);
+        const isDegaussing = state.degaussWave >= 0;
+        const waveX = state.degaussWave * w;
+
+        let totalSpeed = 0;
+        let maxSpikeActivity = 0;
+
+        // Light vector from top-left studio lamp
+        const lx = -0.58;
+        const ly = -0.64;
+        const lz = 0.50;
+
+        for (let i = 0; i < GRAIN_COUNT; i++) {
+          let x = px[i];
+          let y = py[i];
+
+          // Sample grid cell
+          const gx = Math.max(1, Math.min(gridW - 2, (x * invCellW) | 0));
+          const gy = Math.max(1, Math.min(gridH - 2, (y * invCellH) | 0));
+          const idx = gy * gridW + gx;
+
+          const fx = fieldX[idx];
+          const fy = fieldY[idx];
+          const fMag = fieldMag[idx];
+          const spk = spikeGrid[idx];
+
+          // Heightfield slope gradient (sand slides downhill when unpinned)
+          const slopeX = (heightGrid[idx + 1] - heightGrid[idx - 1]) * 0.5;
+          const slopeY = (heightGrid[idx + gridW] - heightGrid[idx - gridW]) * 0.5;
+
+          const fStrength = Math.hypot(fx, fy);
+
+          // Accelerate filings
+          let ax = fx * 540 - slopeX * 190;
+          let ay = fy * 540 - slopeY * 190;
+
+          if (isDegaussing) {
+            const distWave = Math.abs(x - waveX);
+            if (distWave < w * 0.12) {
+              const waveFade = 1 - distWave / (w * 0.12);
+              // Gentle electromagnetic tremor during degauss sweep
+              ax += Math.sin(y * 0.09 + state.time * 32) * 140 * waveFade;
+              ay += Math.cos(x * 0.08 - state.time * 28) * 90 * waveFade;
+              // Gently align filings smoothly back to serene brushed grain
+              const restAng = Math.sin(y * 0.015) * 0.25 + (grainShade[i] - 0.5) * 0.45;
+              let da = restAng - ang[i];
+              while (da > Math.PI) da -= Math.PI * 2;
+              while (da < -Math.PI) da += Math.PI * 2;
+              ang[i] += da * Math.min(1, dt * 9 * waveFade);
+            }
+          }
+
+          let nvx = (vx[i] + ax * dt) * damping;
+          let nvy = (vy[i] + ay * dt) * damping;
+
+          // Clamp extreme velocity spikes
+          const spd2 = nvx * nvx + nvy * nvy;
+          if (spd2 > 95000) {
+            const s = 308 / Math.sqrt(spd2);
+            nvx *= s;
+            nvy *= s;
+          }
+
+          x += nvx * dt;
+          y += nvy * dt;
+
+          // Keep filings inside architectural tray bounds
+          if (x < 4) { x = 4; nvx *= -0.35; }
+          else if (x > w - 4) { x = w - 4; nvx *= -0.35; }
+          if (y < 4) { y = 4; nvy *= -0.35; }
+          else if (y > h - 4) { y = h - 4; nvy *= -0.35; }
+
+          px[i] = x;
+          py[i] = y;
+          vx[i] = nvx;
+          vy[i] = nvy;
+
+          const spd = Math.sqrt(nvx * nvx + nvy * nvy);
+          totalSpeed += spd;
+
+          // Magnetic torque: orient filing needle along field vector (or flow velocity)
+          if (fStrength > 0.025) {
+            const targetAng = Math.atan2(fy, fx);
+            // Iron filings have north-south symmetry (flip 180 deg if closer)
+            let diff = targetAng - ang[i];
+            while (diff > Math.PI * 0.5) diff -= Math.PI;
+            while (diff < -Math.PI * 0.5) diff += Math.PI;
+            ang[i] += diff * Math.min(1, dt * (8 + fStrength * 14));
+          } else if (spd > 6) {
+            const velAng = Math.atan2(nvy, nvx);
+            let diff = velAng - ang[i];
+            while (diff > Math.PI * 0.5) diff -= Math.PI;
+            while (diff < -Math.PI * 0.5) diff += Math.PI;
+            ang[i] += diff * Math.min(1, dt * 4);
+          }
+
+          // Vertical magnetic spike elevation (3D hedgehog lift)
+          const targetLift = Math.max(0, Math.min(1, spk * 0.9 + Math.max(0, fMag) * 0.38));
+          const curLift = grainLift[i] + (targetLift - grainLift[i]) * Math.min(1, dt * 10);
+          grainLift[i] = curLift;
+          if (curLift > maxSpikeActivity && spd > 12) {
+            maxSpikeActivity = curLift;
+          }
+
+          // Compute needle geometry & anisotropic metallic specular shade
+          const a = ang[i];
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          const len = grainLen[i] * (1 + curLift * 1.45);
+          const hx = ca * len * 0.5;
+          const hy = sa * len * 0.5;
+
+          // Anisotropic metallic highlight: needle normal perpendicular to axis + slope + spike lift
+          const nx = -sa;
+          const ny = ca;
+          const specAxis = Math.abs(nx * lx + ny * ly); // brushed sheen perpendicular to needle
+          const slopeLight = Math.max(0, Math.min(1, 0.45 - (slopeX * lx + slopeY * ly) * 7.5));
+          const liftBoost = curLift * 0.42;
+          const shimmer = (grainShade[i] - 0.5) * 0.22;
+
+          let tone = specAxis * 0.46 + slopeLight * 0.34 + liftBoost + shimmer;
+          if (fMag < -0.15) {
+            // Crater floor shadow
+            tone -= Math.min(0.28, -fMag * 0.16);
+          }
+
+          let bucket = Math.floor(tone * BUCKETS);
+          if (bucket < 0) bucket = 0;
+          else if (bucket >= BUCKETS) bucket = BUCKETS - 1;
+
+          const count = segCounts[bucket];
+          const base = count * 4;
+          const buf = segBuffers[bucket];
+          buf[base]     = x - hx;
+          buf[base + 1] = y - hy;
+          buf[base + 2] = x + hx;
+          buf[base + 3] = y + hy;
+          segCounts[bucket] = count + 1;
+        }
+
+        // Drive procedural audio from kinetic flux
+        const avgFlux = totalSpeed / GRAIN_COUNT / 85;
+        const isSculpting = (state.pointer.down && state.mode !== "pin") || state.overdrive;
+        audio.updateContinuous(
+          avgFlux,
+          isSculpting,
+          state.customPower,
+          state.overdrive,
+          state.pointer.speed
+        );
+
+        // Trigger soft harmonic chime when spikes crest or Resonance Overdrive pulses
+        if ((maxSpikeActivity > 0.72 && Math.random() < dt * 4.2) || (state.overdrive && Math.random() < dt * 2.1)) {
+          audio.playChime(maxSpikeActivity);
+        }
+      }
+
+      // =========================================================================
+      // 6. HEIGHTFIELD RELIEF SHADER & CANVAS RENDERING
+      // =========================================================================
+      function renderRelief() {
+        const alloy = ALLOYS[state.alloy];
+        const bR = alloy.baseRGB[0], bG = alloy.baseRGB[1], bB = alloy.baseRGB[2];
+        const mR = alloy.midRGB[0],  mG = alloy.midRGB[1],  mB = alloy.midRGB[2];
+        const sR = alloy.specRGB[0], sG = alloy.specRGB[1], sB = alloy.specRGB[2];
+        const rR = alloy.warmRimRGB[0], rG = alloy.warmRimRGB[1], rB = alloy.warmRimRGB[2];
+
+        const len = gridCount;
+        for (let gy = 0; gy < gridH; gy++) {
+          const yUp = gy > 0 ? gy - 1 : 0;
+          const yDn = gy < gridH - 1 ? gy + 1 : gridH - 1;
+          const row = gy * gridW;
+          const rowUp = yUp * gridW;
+          const rowDn = yDn * gridW;
+
+          for (let gx = 0; gx < gridW; gx++) {
+            const xL = gx > 0 ? gx - 1 : 0;
+            const xR = gx < gridW - 1 ? gx + 1 : gridW - 1;
+            const idx = row + gx;
+
+            const h = heightGrid[idx];
+            const dhx = (heightGrid[row + xR] - heightGrid[row + xL]) * 6.5;
+            const dhy = (heightGrid[rowDn + gx] - heightGrid[rowUp + gx]) * 6.5;
+
+            // Surface normal
+            const invN = 1 / Math.sqrt(dhx * dhx + dhy * dhy + 1);
+            const nx = -dhx * invN;
+            const ny = -dhy * invN;
+            const nz = invN;
+
+            // Key light from top-left (-0.58, -0.64, 0.50)
+            const diff = Math.max(0, nx * -0.58 + ny * -0.64 + nz * 0.50);
+            // Blinn-Phong specular highlight
+            const halfDot = Math.max(0, nx * -0.34 + ny * -0.38 + nz * 0.86);
+            const spec = Math.pow(halfDot, 14) * (0.45 + spikeGrid[idx] * 0.85);
+            // Subtle rim light from bottom-right
+            const rim = Math.max(0, nx * 0.45 + ny * 0.52 + nz * 0.25) * 0.22;
+
+            // Height ambient occlusion
+            const ao = Math.max(0.28, Math.min(1.35, 0.35 + h * 1.45));
+            const t = Math.min(1, diff * ao);
+
+            let r = bR + (mR - bR) * t + rR * rim + sR * spec;
+            let g = bG + (mG - bG) * t + rG * rim + sG * spec;
+            let b = bB + (mB - bB) * t + rB * rim + sB * spec;
+
+            // Subtle electromagnetic glow on active degauss wave front
+            if (state.degaussWave >= 0) {
+              const waveDist = Math.abs(gx - state.degaussWave * gridW);
+              if (waveDist < 10) {
+                const wg = (1 - waveDist / 10) * 0.55;
+                r += 70 * wg;
+                g += 165 * wg;
+                b += 235 * wg;
+              }
+            }
+
+            const cr = r > 255 ? 255 : (r < 0 ? 0 : r | 0);
+            const cg = g > 255 ? 255 : (g < 0 ? 0 : g | 0);
+            const cb = b > 255 ? 255 : (b < 0 ? 0 : b | 0);
+
+            reliefU32[idx] = IS_LITTLE_ENDIAN
+              ? (0xff000000 | (cb << 16) | (cg << 8) | cr)
+              : ((cr << 24) | (cg << 16) | (cb << 8) | 0xff);
+          }
+        }
+
+        reliefCtx.putImageData(reliefImageData, 0, 0);
+      }
+
+      function renderFrame() {
+        const dpr = state.dpr;
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // 1. Draw smooth sculpted heightfield metallic base
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(reliefCanvas, 0, 0, state.width, state.height);
+
+        // 2. Draw 20,000 iron filing needles in 7 tonal batches
+        const alloy = ALLOYS[state.alloy];
+        ctx.lineCap = "round";
+        ctx.lineWidth = 1.05;
+
+        for (let b = 0; b < BUCKETS; b++) {
+          const count = segCounts[b];
+          if (count === 0) continue;
+          ctx.strokeStyle = alloy.needles[b];
+          ctx.lineWidth = b >= 5 ? 1.2 : 1.0;
+          ctx.beginPath();
+          const buf = segBuffers[b];
+          for (let k = 0; k < count; k++) {
+            const p = k * 4;
+            ctx.moveTo(buf[p], buf[p + 1]);
+            ctx.lineTo(buf[p + 2], buf[p + 3]);
+          }
+          ctx.stroke();
+        }
+
+        // 3. Draw Pinned Mini-Magnets (sleek machined neodymium pucks)
+        for (let i = 0; i < state.magnets.length; i++) {
+          const m = state.magnets[i];
+          const isHovered = Math.hypot(state.pointer.x - m.x, state.pointer.y - m.y) < 19;
+
+          ctx.save();
+          ctx.translate(m.x, m.y);
+
+          // Soft magnetic aura ring
+          const auraGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, m.radius * 0.55);
+          auraGrad.addColorStop(0, m.polarity > 0 ? "rgba(239, 68, 68, 0.16)" : "rgba(59, 130, 246, 0.16)");
+          auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = auraGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, m.radius * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Puck drop shadow
+          ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+          ctx.beginPath();
+          ctx.arc(2, 3, 13.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Brushed chrome outer collar
+          const rimGrad = ctx.createLinearGradient(-12, -12, 12, 12);
+          rimGrad.addColorStop(0, "#e2e8f0");
+          rimGrad.addColorStop(0.5, "#64748b");
+          rimGrad.addColorStop(1, "#1e293b");
+          ctx.fillStyle = rimGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dark ferrite core
+          ctx.fillStyle = "#11151c";
+          ctx.beginPath();
+          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Polarity indicator ring & N/S glyph
+          ctx.strokeStyle = m.polarity > 0 ? "#ef4444" : "#3b82f6";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.4, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = m.polarity > 0 ? "#fca5a5" : "#93c5fd";
+          ctx.font = "600 8px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(m.polarity > 0 ? "N" : "S", 0, 0.5);
+
+          if (isHovered) {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 17, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        // 4. Draw subtle Live Magnetic Stylus Cursor
+        if (state.degaussWave < 0) {
+          drawStylusCursor(alloy);
+        }
+
+        ctx.restore();
+      }
+
+      function drawStylusCursor(alloy) {
+        const x = state.pointer.x;
+        const y = state.pointer.y;
+        const r = state.customRadius * (state.pointer.down ? 0.56 : 0.42);
+        const down = state.pointer.down;
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Subtle field boundary ring
+        ctx.strokeStyle = down ? alloy.cursorColor : "rgba(226, 232, 240, 0.34)";
+        ctx.globalAlpha = down ? 0.55 : 0.36;
+        ctx.lineWidth = down ? 1.4 : 1;
+
+        if (state.mode === "vortex") {
+          ctx.save();
+          ctx.rotate(state.time * (down ? 3.2 : 0.9));
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (state.mode === "pin") {
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.setLineDash(state.mode === "repel" ? [3, 5] : []);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Precision machined stylus core reticle
+        ctx.setLineDash([]);
+        ctx.globalAlpha = down ? 0.95 : 0.72;
+        ctx.strokeStyle = alloy.cursorColor;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, down ? 6 : 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, 0, down ? 2.2 : 1.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 7. INTERACTION, CONTROLS & EASTER EGG
+      // =========================================================================
+      const modeBtns = document.querySelectorAll(".mode-btn");
+      const sizeBtns = document.querySelectorAll(".size-btn");
+      const alloyBtns = document.querySelectorAll(".alloy-btn");
+      const degaussBtn = document.getElementById("degaussBtn");
+      const audioBtn = document.getElementById("audioBtn");
+      const audioIconOff = document.getElementById("audioIconOff");
+      const audioIconOn = document.getElementById("audioIconOn");
+      const audioLabel = document.getElementById("audioLabel");
+      const pinCountEl = document.getElementById("pinCount");
+      const hintPill = document.getElementById("hintPill");
+      const overdriveScrew = document.getElementById("overdriveScrew");
+      const serialBadge = document.getElementById("serialBadge");
+      const serialText = document.getElementById("serialText");
+
+      function unlockAudioOnGesture() {
+        if (!audio.initialized) {
+          audio.init();
+          syncAudioUI();
+        } else if (audio.ctx && audio.ctx.state === "suspended") {
+          audio.ctx.resume().catch(() => {});
+        }
+      }
+
+      function syncAudioUI() {
+        const active = audio.initialized && !audio.userMuted;
+        audioBtn.classList.toggle("unmuted", active);
+        audioBtn.setAttribute("aria-pressed", String(active));
+        audioIconOff.style.display = active ? "none" : "block";
+        audioIconOn.style.display = active ? "block" : "none";
+        audioLabel.textContent = active ? "Sound On" : "Muted";
+      }
+
+      function markInteracted() {
+        if (!state.hasInteracted) {
+          state.hasInteracted = true;
+          setTimeout(() => hintPill.classList.add("faded"), 2200);
+        }
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        modeBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === mode));
+      }
+
+      function setSizePreset(preset) {
+        const cfg = SIZE_PRESETS[preset];
+        if (!cfg) return;
+        state.sizePreset = preset;
+        state.customRadius = cfg.radius;
+        state.customPower = cfg.power;
+        sizeBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.size === preset));
+      }
+
+      function setAlloy(alloyKey) {
+        if (!ALLOYS[alloyKey]) return;
+        state.alloy = alloyKey;
+        alloyBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.alloy === alloyKey));
+        audio.playPinClick(true);
+      }
+
+      function updatePinCountUI() {
+        const n = state.magnets.length;
+        pinCountEl.textContent = String(n);
+        pinCountEl.classList.toggle("visible", n > 0);
+      }
+
+      function findMagnetAt(x, y) {
+        for (let i = state.magnets.length - 1; i >= 0; i--) {
+          const m = state.magnets[i];
+          if (Math.hypot(x - m.x, y - m.y) <= 19) return i;
+        }
+        return -1;
+      }
+
+      function addMagnetAt(x, y) {
+        if (state.magnets.length >= 14) {
+          state.magnets.shift();
+        }
+        const polarity = state.magnets.length % 2 === 0 ? 1 : -1;
+        state.magnets.push({
+          x,
+          y,
+          polarity,
+          radius: state.customRadius * 0.92,
+          strength: state.customPower * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          pulse: 1.0
+        });
+        updatePinCountUI();
+        audio.playPinClick(true);
+      }
+
+      function removeMagnetAt(index) {
+        if (index < 0 || index >= state.magnets.length) return;
+        state.magnets.splice(index, 1);
+        updatePinCountUI();
+        audio.playPinClick(false);
+      }
+
+      function triggerDegauss() {
+        unlockAudioOnGesture();
+        markInteracted();
+        state.degaussWave = 0;
+        if (state.magnets.length > 0) {
+          state.magnets.length = 0;
+          updatePinCountUI();
+        }
+        if (state.overdrive) {
+          toggleOverdrive(false);
+        }
+        degaussBtn.classList.add("pulsing");
+        audio.playDegauss();
+      }
+
+      function toggleOverdrive(force) {
+        unlockAudioOnGesture();
+        markInteracted();
+        const next = typeof force === "boolean" ? force : !state.overdrive;
+        state.overdrive = next;
+        overdriveScrew.classList.toggle("active", next);
+        serialBadge.classList.toggle("overdrive", next);
+        serialText.textContent = next ? "RESONANCE OVERDRIVE" : "KM-01 // FERRO-TRAY";
+        audio.playOverdriveChime(next);
+      }
+
+      // Pointer events on canvas (Mouse + Touch unified)
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button === 2) return; // handled by contextmenu for magnet removal
+        unlockAudioOnGesture();
+        markInteracted();
+        canvas.setPointerCapture(e.pointerId);
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        state.pointer.active = true;
+        state.pointer.x = x;
+        state.pointer.y = y;
+        state.pointer.prevX = x;
+        state.pointer.prevY = y;
+        state.pointer.down = true;
+
+        const hitIdx = findMagnetAt(x, y);
+        if (hitIdx >= 0) {
+          state.pointer.draggingMagnet = state.magnets[hitIdx];
+          state.pointer.draggingMagnet.pulse = 1;
+          audio.playPinClick(true);
+        } else if (state.mode === "pin") {
+          addMagnetAt(x, y);
+          state.pointer.draggingMagnet = state.magnets[state.magnets.length - 1];
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        state.pointer.active = true;
+        state.pointer.vx = x - state.pointer.x;
+        state.pointer.vy = y - state.pointer.y;
+        state.pointer.speed = Math.hypot(state.pointer.vx, state.pointer.vy);
+        state.pointer.prevX = state.pointer.x;
+        state.pointer.prevY = state.pointer.y;
+        state.pointer.x = x;
+        state.pointer.y = y;
+
+        if (state.pointer.down && state.pointer.draggingMagnet) {
+          state.pointer.draggingMagnet.x = Math.max(18, Math.min(state.width - 18, x));
+          state.pointer.draggingMagnet.y = Math.max(18, Math.min(state.height - 18, y));
+        }
+      });
+
+      function endPointer(e) {
+        state.pointer.down = false;
+        state.pointer.draggingMagnet = null;
+        if (e.pointerId !== undefined && canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      canvas.addEventListener("pointerup", endPointer);
+      canvas.addEventListener("pointercancel", endPointer);
+
+      // Right-click or Double-click removes pinned magnet
+      canvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        unlockAudioOnGesture();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const hitIdx = findMagnetAt(x, y);
+        if (hitIdx >= 0) {
+          removeMagnetAt(hitIdx);
+        }
+      });
+
+      canvas.addEventListener("dblclick", (e) => {
+        unlockAudioOnGesture();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const hitIdx = findMagnetAt(x, y);
+        if (hitIdx >= 0) {
+          removeMagnetAt(hitIdx);
+        }
+      });
+
+      // Mouse wheel smoothly adjusts field tip size & power
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const delta = -Math.sign(e.deltaY) * 12;
+        state.customRadius = Math.max(42, Math.min(250, state.customRadius + delta));
+        state.customPower = 0.55 + ((state.customRadius - 42) / (250 - 42)) * 1.25;
+        sizeBtns.forEach((b) => b.classList.remove("active"));
+        if (state.customRadius < 86) sizeBtns[0].classList.add("active");
+        else if (state.customRadius < 152) sizeBtns[1].classList.add("active");
+        else sizeBtns[2].classList.add("active");
+      }, { passive: false });
+
+      // Control dock button listeners
+      modeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          unlockAudioOnGesture();
+          markInteracted();
+          setMode(btn.dataset.mode);
+          audio.playPinClick(true);
+        });
+      });
+
+      sizeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          unlockAudioOnGesture();
+          markInteracted();
+          setSizePreset(btn.dataset.size);
+          audio.playPinClick(true);
+        });
+      });
+
+      alloyBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          unlockAudioOnGesture();
+          markInteracted();
+          setAlloy(btn.dataset.alloy);
+        });
+      });
+
+      degaussBtn.addEventListener("click", triggerDegauss);
+
+      audioBtn.addEventListener("click", () => {
+        if (!audio.initialized) {
+          audio.userMuted = false;
+          audio.init();
+        } else {
+          audio.setMuted(!audio.userMuted);
+        }
+        syncAudioUI();
+      });
+
+      overdriveScrew.addEventListener("click", () => toggleOverdrive());
+      serialBadge.addEventListener("click", () => toggleOverdrive());
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        const key = e.key.toLowerCase();
+        if (key === "1") setMode("sculpt");
+        else if (key === "2") setMode("repel");
+        else if (key === "3") setMode("vortex");
+        else if (key === "4") setMode("pin");
+        else if (key === "f") setSizePreset("fine");
+        else if (key === "b") setSizePreset("broad");
+        else if (key === "m") setSizePreset("mega");
+        else if (key === "g") toggleOverdrive();
+        else if (key === "d" || e.code === "Space") {
+          e.preventDefault();
+          triggerDegauss();
+        } else if (key === "a") {
+          if (!audio.initialized) {
+            audio.userMuted = false;
+            audio.init();
+          } else {
+            audio.setMuted(!audio.userMuted);
+          }
+          syncAudioUI();
+        }
+      });
+
+      window.addEventListener("resize", resize);
+
+      // =========================================================================
+      // 8. MAIN 60FPS ANIMATION LOOP
+      // =========================================================================
+      resize();
+      initParticles();
+      syncAudioUI();
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        state.time += dt;
+
+        // Smooth decay of pointer velocity when idle
+        state.pointer.speed *= 0.84;
+
+        computeFields(dt);
+        stepParticles(dt);
+        renderRelief();
+        renderFrame();
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+
+<script>window.__BORED_AI_SLUG__="kinetic-magnetic-sand-sculpture";</script>
+<script src="report-widget.js"></script>
+</body>
+</html>
